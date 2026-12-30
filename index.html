@@ -23,21 +23,30 @@ ul{list-style:none;padding:0;margin:0;max-height:50vh;overflow:auto}
 li{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
 li button{border:0;padding:4px 6px}li .open{flex:1;text-align:left}
 #print{display:none}
-@page{size:A4 landscape;margin:0}
-@media print{
- body{background:#fff}main{display:none}#print{display:block}
+dialog{max-width:640px;width:calc(100% - 24px);max-height:85vh;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+dialog form{position:sticky;top:0;text-align:right}dialog button{background:var(--panel)}
+dialog li{display:list-item;border:0;padding:2px 0}ol{padding-left:22px}
+#print.show{display:block;position:fixed;inset:0;overflow:auto;background:#777;z-index:9}
+#bar{position:sticky;top:0;left:0;display:flex;gap:8px;padding:10px;background:var(--panel);z-index:1}
+.sheet{background:#fff;margin:12px auto;zoom:var(--z,1)}
  .sheet{position:relative;width:297mm;height:209.5mm;overflow:hidden;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
- .sheet:last-child{break-after:auto}
  .sheet img,.sheet i{position:absolute}
  .sheet img{outline:.1mm solid #bbb}
  .sheet i{background:#000}
+
+@page{size:A4 landscape;margin:0}
+@media print{
+ body{background:#fff}main,dialog{display:none!important}#print{display:block}
+ .sheet:last-child{break-after:auto}
+ #bar{display:none!important}
+ .sheet{zoom:1!important;margin:0!important}
 }
 </style>
 </head>
 <body>
 <main>
 <section>
- <h1>Karty terenu</h1>
+ <div class="row" style="justify-content:space-between"><h1>Karty terenu</h1><button onclick="document.getElementById('help').showModal()">Samouczek</button></div>
  <div class="row">
   <label>Miejscowość <input type="text" id="miejsc"></label>
   <label>Teren nr <input type="text" id="nr" size="6"></label>
@@ -47,13 +56,14 @@ li button{border:0;padding:4px 6px}li .open{flex:1;text-align:left}
   <label>Powiększenie <input type="range" id="zoom" min="0.5" max="4" step="0.01" value="1"></label>
   <button id="fit">Cała mapka</button><button id="fill">Wypełnij pole</button>
  </div>
- <canvas id="cv" width="1725" height="1115"></canvas>
+ <canvas id="cv" width="1725" height="1130"></canvas>
  <p>Mapkę możesz przesuwać myszką lub palcem. Możesz ją też przeciągnąć na stronę albo wkleić (Ctrl+V).</p>
  <div class="row">
   <button class="main" id="save">Zapisz kartę</button>
   <button id="new">Nowa karta</button>
   <button id="jpg">Pobierz JPG</button>
   <button id="one">Drukuj tę kartę</button>
+  <button id="prev">Podgląd wydruku</button>
  </div>
 </section>
 <section>
@@ -62,7 +72,8 @@ li button{border:0;padding:4px 6px}li .open{flex:1;text-align:left}
  <div class="row"><label><input type="checkbox" id="all"> Zaznacz wszystkie</label></div>
  <ul id="list"></ul>
  <div class="row">
-  <label>Rozmiar wydruku <select id="scale"><option value="0.96">96% (bezpieczne marginesy)</option><option value="1">100% (jak oryginał)</option></select></label>
+  <button class="main" id="printAll">Drukuj wszystkie</button>
+  <button id="prevSel">Podgląd zaznaczonych</button>
   <button class="main" id="printSel">Drukuj zaznaczone (4 na A4)</button>
  </div>
  <div class="row">
@@ -71,10 +82,11 @@ li button{border:0;padding:4px 6px}li .open{flex:1;text-align:left}
  </div>
 </section>
 </main>
+<dialog id="help"><form method="dialog"><button>Zamknij</button></form><h2>Jak zrobić kartę</h2><ol><li>Wpisz miejscowość i numer terenu.</li><li>Wybierz mapkę (JPG). Możesz też przeciągnąć ją na stronę lub wkleić przez Ctrl+V.</li><li>Przesuń mapkę na karcie i ustaw powiększenie. „Cała mapka” pokazuje całość, „Wypełnij pole” wypełnia okienko i może przyciąć brzegi.</li><li>Kliknij „Zapisz kartę”.</li></ol><h2>Jak przygotować mapkę</h2><ol><li>Najlepszy rozmiar to 1488 × 533 px (format JPG, poziomo).</li><li>Przycinaj wszystkie mapki tak samo, wtedy karty będą wyglądać jednakowo.</li></ol><h2>Jak poprawić lub dodać kartę</h2><ol><li>W bazie kliknij nazwę karty, popraw ją i ponownie zapisz.</li><li>„Nowa karta” otwiera pustą kartę z tą samą miejscowością.</li><li>„Usuń” kasuje kartę z bazy.</li></ol><h2>Jak drukować</h2><ol><li>„Drukuj tę kartę” drukuje bieżącą kartę.</li><li>W bazie zaznacz karty i wybierz „Drukuj zaznaczone” albo kliknij „Drukuj wszystkie”.</li><li>Ustaw: A4 poziomo, skala 100%, marginesy „brak”, kolor, bez nagłówków i stopek.</li><li>Każda karta ma 14,5 × 9,5 cm. Tnij wzdłuż znaczników.</li></ol><h2>Jak pracować na kilku urządzeniach</h2><ol><li>Baza zapisuje się tylko w tej przeglądarce. Regularnie klikaj „Pobierz kopię bazy”.</li><li>Na głównym urządzeniu użyj „Wczytaj kopię” dla każdego pliku. Przy tej samej karcie zostaje nowsza wersja.</li><li>Usunięta karta może wrócić po wczytaniu starszej kopii.</li></ol></dialog>
 <div id="print"></div>
 <script>
 const $=id=>document.getElementById(id), cv=$('cv');
-const W=413.9,H=267.7,BOX={x:28.4,y:62,w:357.1,h:128};
+const W=413.9,H=W*95/145,BOX={x:28.4,y:62,w:357.1,h:128};
 const blank=()=>({id:Date.now()+'-'+Math.random().toString(36).slice(2,7),miejsc:'',nr:'',img:'',zoom:1,dx:0,dy:0});
 let card=blank(),pic=null,cards=[],dirty=false,db;
 const picked=new Set();
@@ -85,6 +97,7 @@ const load=src=>new Promise((ok,no)=>{if(!src)return ok(null);const i=new Image(
 function draw(canvas,c,img){
  const g=canvas.getContext('2d'),s=canvas.width/W;
  g.setTransform(s,0,0,s,0,0);g.fillStyle='#fff';g.fillRect(0,0,W,H);
+ g.translate(0,(H-267.7)/2);
  if(img){
   const k=Math.min(BOX.w/img.width,BOX.h/img.height)*c.zoom,w=img.width*k,h=img.height*k;
   g.save();g.beginPath();g.rect(BOX.x,BOX.y,BOX.w,BOX.h);g.clip();
@@ -187,10 +200,10 @@ $('imp').onchange=async e=>{
 };
 
 /* wydruk: siatka 2 × 2 ze znacznikami cięcia */
-async function print4(items){
- const k=+$('scale').value,w=146*k,h=94.44*k,x0=(297-2*w)/2,y0=(209.5-2*h)/2,out=$('print');
+async function build(items){
+ const w=145,h=95,x0=(297-2*w)/2,y0=(209.5-2*h)/2,out=$('print');
  out.textContent='';let sheet;
- const tmp=document.createElement('canvas');tmp.width=1725;tmp.height=1115;
+ const tmp=document.createElement('canvas');tmp.width=1725;tmp.height=1130;
  const add=(tag,l,t,wd,ht)=>{const el=document.createElement(tag);el.style.cssText=`left:${l}mm;top:${t}mm;width:${wd}mm;height:${ht}mm`;sheet.append(el);return el};
  for(let n=0;n<items.length;n++){
   if(n%4==0){
@@ -205,10 +218,25 @@ async function print4(items){
   const im=add('img',x0+(n%2)*w,y0+Math.floor(n%4/2)*h,w,h);
   im.src=tmp.toDataURL('image/jpeg',.95);await im.decode();
  }
- window.print();
 }
+function fitPreview(){$('print').style.setProperty('--z',Math.min(1,($('print').clientWidth-24)/1123))}
+function closePreview(){$('print').classList.remove('show')}
+async function preview(items){
+ await build(items);
+ const out=$('print'),bar=document.createElement('div'),go=document.createElement('button'),x=document.createElement('button');
+ bar.id='bar';go.className='main';go.textContent='Drukuj';go.onclick=()=>window.print();
+ x.textContent='Zamknij podgląd';x.onclick=closePreview;
+ bar.append(go,x);out.prepend(bar);out.classList.add('show');out.scrollTop=0;fitPreview();
+}
+window.onresize=fitPreview;
+document.onkeydown=e=>{if(e.key==='Escape')closePreview()};
+const chosen=()=>{const s=cards.filter(c=>picked.has(c.id));return s.length?s:[card]};
+async function print4(items){await build(items);window.print()}
 $('one').onclick=()=>print4([card]);
 $('printSel').onclick=()=>{const s=cards.filter(c=>picked.has(c.id));s.length?print4(s):alert('Zaznacz karty w bazie.')};
+$('printAll').onclick=()=>cards.length?print4(cards):alert('Baza jest pusta.');
+$('prev').onclick=()=>preview([card]);
+$('prevSel').onclick=()=>preview(chosen());
 window.onbeforeunload=e=>{if(dirty)e.preventDefault()};
 
 redraw();

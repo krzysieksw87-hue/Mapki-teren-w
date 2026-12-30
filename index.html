@@ -16,7 +16,7 @@ main{max-width:1100px;margin:auto;padding:16px;display:grid;gap:16px;grid-templa
 @media(max-width:800px){main{grid-template-columns:minmax(0,1fr)}}
 h1{font-size:22px;margin:0 0 12px}h2{font-size:17px;margin:0 0 8px}
 section{background:var(--panel);border:1px solid var(--line);padding:14px;border-radius:6px}
-canvas{width:100%;height:auto;background:#fff;border:1px solid var(--line);cursor:move;touch-action:none}
+canvas{width:100%;height:auto;background:#fff;border:1px solid var(--line);cursor:move;touch-action:pan-y}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
 label{display:flex;gap:6px;align-items:center}
 input[type=text],select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink)}
@@ -36,6 +36,18 @@ dialog li{display:list-item;border:0;padding:2px 0}ol{padding-left:22px}
  .sheet img,.sheet i{position:absolute}
  .sheet img{outline:.1mm solid #bbb}
  .sheet i{background:#000}
+
+button,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;border:1px solid var(--line);border-radius:9px;background:var(--panel);box-shadow:0 4px 0 var(--line);margin-bottom:4px;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;text-align:center}
+button.main{background:var(--acc);border-color:var(--acc);box-shadow:0 4px 0 #0f3326}
+button:active,.btn:active{transform:translateY(4px);box-shadow:none}
+input[type=text]{min-height:44px}input[type=range]{min-height:44px}input[type=checkbox]{width:24px;height:24px}
+li button{min-height:44px;margin-bottom:6px}li .open{justify-content:flex-start;text-align:left;min-width:0;overflow-wrap:anywhere}
+@media screen and (max-width:600px){
+ main{padding:8px;gap:8px}section{padding:10px}
+ .row>button,.row>.btn{flex:1 1 140px}
+ .row>label:not(.btn){width:100%}label input[type=text],label input[type=range]{flex:1;min-width:0}
+ ul{max-height:60vh}
+}
 
 @page{size:A4 landscape;margin:0}
 @media print{
@@ -61,7 +73,7 @@ dialog li{display:list-item;border:0;padding:2px 0}ol{padding-left:22px}
   <button id="rot">Obróć 90°</button><button id="fit">Cała mapka</button><button id="fill">Wypełnij pole</button>
  </div>
  <canvas id="cv" width="1725" height="1130"></canvas>
- <p>Mapkę możesz przesuwać myszką lub palcem. Możesz ją też przeciągnąć na stronę albo wkleić (Ctrl+V).</p>
+ <p>Mapkę możesz przesuwać myszką lub palcem, a dwoma palcami powiększać. Możesz ją też przeciągnąć na stronę albo wkleić (Ctrl+V).</p>
  <div class="row">
   <button class="main" id="save">Zapisz kartę</button>
   <button id="new">Nowa karta</button>
@@ -91,7 +103,7 @@ dialog li{display:list-item;border:0;padding:2px 0}ol{padding-left:22px}
  <p id="status"></p>
 </section>
 </main>
-<dialog id="help"><form method="dialog"><button>Zamknij</button></form><h2>Dodatkowe funkcje</h2><ol><li>„Obróć 90°” obraca mapkę.</li><li>„Drukuj zakres” drukuje tereny od–do.</li><li>„Ustaw wspólną bazę” łączy urządzenie z Dyskiem Google. Synchronizacja działa przy starcie, po zapisie i usunięciu oraz przyciskiem.</li><li>Zainstaluj aplikację z menu przeglądarki („Zainstaluj” lub „Dodaj do ekranu głównego”), wtedy otworzy się także bez internetu.</li></ol><h2>Jak zrobić kartę</h2><ol><li>Wpisz miejscowość, numer terenu i numer wersji. Wersja rośnie sama po każdej zapisanej poprawce.</li><li>Wybierz mapkę (JPG). Możesz też przeciągnąć ją na stronę lub wkleić przez Ctrl+V.</li><li>Przesuń mapkę na karcie i ustaw powiększenie. „Cała mapka” pokazuje całość, „Wypełnij pole” wypełnia okienko i może przyciąć brzegi.</li><li>Kliknij „Zapisz kartę”.</li></ol><h2>Jak przygotować mapkę</h2><ol><li>Najlepszy rozmiar to 1488 × 533 px (format JPG, poziomo).</li><li>Przycinaj wszystkie mapki tak samo, wtedy karty będą wyglądać jednakowo.</li></ol><h2>Jak poprawić lub dodać kartę</h2><ol><li>W bazie kliknij nazwę karty, popraw ją i ponownie zapisz.</li><li>„Nowa karta” otwiera pustą kartę z tą samą miejscowością.</li><li>„Usuń” kasuje kartę z bazy.</li></ol><h2>Jak drukować</h2><ol><li>„Drukuj tę kartę” drukuje bieżącą kartę.</li><li>W bazie zaznacz karty i wybierz „Drukuj zaznaczone” albo kliknij „Drukuj wszystkie”.</li><li>Ustaw: A4 poziomo, skala 100%, marginesy „brak”, kolor, bez nagłówków i stopek.</li><li>Każda karta ma 14,5 × 9,5 cm. Tnij wzdłuż znaczników.</li></ol><h2>Jak pracować na kilku urządzeniach</h2><ol><li>Baza zapisuje się tylko w tej przeglądarce. Regularnie klikaj „Pobierz kopię bazy”.</li><li>Na głównym urządzeniu użyj „Wczytaj kopię” dla każdego pliku. Przy tej samej karcie zostaje nowsza wersja.</li><li>Usunięta karta może wrócić po wczytaniu starszej kopii.</li></ol></dialog>
+<dialog id="help"><form method="dialog"><button>Zamknij</button></form><h2>Dodatkowe funkcje</h2><ol><li>„Obróć 90°” obraca mapkę.</li><li>„Drukuj zakres” drukuje tereny od–do.</li><li>„Ustaw wspólną bazę” łączy urządzenie z Dyskiem Google. Synchronizacja działa sama: przy starcie, po zapisie i usunięciu, po powrocie do aplikacji i co minutę. Można ją też uruchomić przyciskiem.</li><li>Zainstaluj aplikację z menu przeglądarki („Zainstaluj” lub „Dodaj do ekranu głównego”), wtedy otworzy się także bez internetu.</li></ol><h2>Jak zrobić kartę</h2><ol><li>Wpisz miejscowość, numer terenu i numer wersji. Wersja rośnie sama po każdej zapisanej poprawce.</li><li>Wybierz mapkę (JPG). Możesz też przeciągnąć ją na stronę lub wkleić przez Ctrl+V.</li><li>Przesuń mapkę na karcie i ustaw powiększenie. „Cała mapka” pokazuje całość, „Wypełnij pole” wypełnia okienko i może przyciąć brzegi.</li><li>Kliknij „Zapisz kartę”.</li></ol><h2>Jak przygotować mapkę</h2><ol><li>Najlepszy rozmiar to 1488 × 533 px (format JPG, poziomo).</li><li>Przycinaj wszystkie mapki tak samo, wtedy karty będą wyglądać jednakowo.</li></ol><h2>Jak poprawić lub dodać kartę</h2><ol><li>W bazie kliknij nazwę karty, popraw ją i ponownie zapisz.</li><li>„Nowa karta” otwiera pustą kartę z tą samą miejscowością.</li><li>„Usuń” kasuje kartę z bazy.</li></ol><h2>Jak drukować</h2><ol><li>„Drukuj tę kartę” drukuje bieżącą kartę.</li><li>W bazie zaznacz karty i wybierz „Drukuj zaznaczone” albo kliknij „Drukuj wszystkie”.</li><li>Ustaw: A4 poziomo, skala 100%, marginesy „brak”, kolor, bez nagłówków i stopek.</li><li>Każda karta ma 14,5 × 9,5 cm. Tnij wzdłuż znaczników.</li></ol><h2>Jak pracować na kilku urządzeniach</h2><ol><li>Baza zapisuje się tylko w tej przeglądarce. Regularnie klikaj „Pobierz kopię bazy”.</li><li>Na głównym urządzeniu użyj „Wczytaj kopię” dla każdego pliku. Przy tej samej karcie zostaje nowsza wersja.</li><li>Usunięta karta może wrócić po wczytaniu starszej kopii.</li></ol></dialog>
 <div id="print"></div>
 <script>
 const $=id=>document.getElementById(id), cv=$('cv');
@@ -131,7 +143,7 @@ function draw(canvas,c,img){
  const v='wer. '+(c.ver??'1');if(c.ver!=='')text(v,385.5-g.measureText(v).width,248.5);
 }
 
-const redraw=()=>draw(cv,card,pic);
+const redraw=()=>{cv.style.touchAction=pic?'none':'pan-y';draw(cv,card,pic)};
 const change=()=>{dirty=true;redraw()};
 const canLeave=()=>!dirty||confirm('Ta karta ma niezapisane zmiany. Porzucić je?');
 
@@ -163,10 +175,18 @@ $('ver').oninput=e=>{card.ver=e.target.value;change()};
 $('zoom').oninput=e=>{card.zoom=+e.target.value;change()};
 $('fit').onclick=()=>{card.zoom=1;card.dx=card.dy=0;$('zoom').value=1;change()};
 $('fill').onclick=()=>{if(!pic)return;const t=(card.rot||0)%2,a=BOX.w/(t?pic.height:pic.width),b=BOX.h/(t?pic.width:pic.height);card.zoom=Math.min(4,Math.max(a,b)/Math.min(a,b));card.dx=card.dy=0;$('zoom').value=card.zoom;change()};
-let last=null;
-cv.onpointerdown=e=>{last=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
-cv.onpointerup=cv.onpointercancel=()=>last=null;
-cv.onpointermove=e=>{if(!last||!pic)return;const k=W/cv.clientWidth;card.dx+=(e.clientX-last[0])*k;card.dy+=(e.clientY-last[1])*k;last=[e.clientX,e.clientY];change()};
+const pts=new Map();
+cv.onpointerdown=e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId)};
+cv.onpointerup=cv.onpointercancel=e=>pts.delete(e.pointerId);
+cv.onpointermove=e=>{
+ const old=pts.get(e.pointerId);if(!old||!pic)return;
+ const now=[e.clientX,e.clientY],other=[...pts].find(([id])=>id!==e.pointerId);
+ if(other){
+  const d=q=>Math.hypot(q[0]-other[1][0],q[1]-other[1][1]);
+  if(d(old)){card.zoom=Math.min(4,Math.max(.5,card.zoom*d(now)/d(old)));$('zoom').value=card.zoom}
+ }else{const k=W/cv.clientWidth;card.dx+=(now[0]-old[0])*k;card.dy+=(now[1]-old[1])*k}
+ pts.set(e.pointerId,now);change();
+};
 
 /* baza w przeglądarce (IndexedDB) */
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
@@ -290,6 +310,8 @@ $('cfg').onclick=()=>{
  localStorage.setItem('url',u.trim());localStorage.setItem('key',k);sync();
 };
 window.addEventListener('online',sync);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+setInterval(()=>{if(!document.hidden)sync()},60000);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 window.onbeforeunload=e=>{if(dirty)e.preventDefault()};
 

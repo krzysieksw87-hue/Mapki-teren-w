@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Karty terenu</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <style>
 :root{--bg:#e8ece6;--panel:#fff;--ink:#17211b;--line:#b9c2b8;--acc:#1f5c46;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#151b17;--panel:#202822;--ink:#e6ece7;--line:#47534a;--acc:#58a687;color-scheme:dark}}
@@ -55,7 +58,7 @@ dialog li{display:list-item;border:0;padding:2px 0}ol{padding-left:22px}
  <div class="row">
   <label class="btn">Wybierz mapkę (JPG) <input type="file" id="file" accept="image/*" hidden></label>
   <label>Powiększenie <input type="range" id="zoom" min="0.5" max="4" step="0.01" value="1"></label>
-  <button id="fit">Cała mapka</button><button id="fill">Wypełnij pole</button>
+  <button id="rot">Obróć 90°</button><button id="fit">Cała mapka</button><button id="fill">Wypełnij pole</button>
  </div>
  <canvas id="cv" width="1725" height="1130"></canvas>
  <p>Mapkę możesz przesuwać myszką lub palcem. Możesz ją też przeciągnąć na stronę albo wkleić (Ctrl+V).</p>
@@ -69,11 +72,14 @@ dialog li{display:list-item;border:0;padding:2px 0}ol{padding-left:22px}
 </section>
 <section>
  <h2>Baza kart</h2>
+ <p id="remind"></p>
  <input type="text" id="q" placeholder="Szukaj: miejscowość lub numer" style="width:100%">
  <div class="row"><label><input type="checkbox" id="all"> Zaznacz wszystkie</label></div>
  <ul id="list"></ul>
  <div class="row">
   <button class="main" id="printAll">Drukuj wszystkie</button>
+  <label>Tereny od <input type="text" id="od" size="4"> do <input type="text" id="do" size="4"></label>
+  <button id="printRange">Drukuj zakres</button>
   <button id="prevSel">Podgląd zaznaczonych</button>
   <button class="main" id="printSel">Drukuj zaznaczone (4 na A4)</button>
  </div>
@@ -81,9 +87,11 @@ dialog li{display:list-item;border:0;padding:2px 0}ol{padding-left:22px}
   <button id="exp">Pobierz kopię bazy</button>
   <label class="btn">Wczytaj kopię <input type="file" id="imp" accept=".json" hidden></label>
  </div>
+ <div class="row"><button id="syncBtn">Synchronizuj</button><button id="cfg">Ustaw wspólną bazę</button></div>
+ <p id="status"></p>
 </section>
 </main>
-<dialog id="help"><form method="dialog"><button>Zamknij</button></form><h2>Jak zrobić kartę</h2><ol><li>Wpisz miejscowość, numer terenu i numer wersji. Wersja rośnie sama po każdej zapisanej poprawce.</li><li>Wybierz mapkę (JPG). Możesz też przeciągnąć ją na stronę lub wkleić przez Ctrl+V.</li><li>Przesuń mapkę na karcie i ustaw powiększenie. „Cała mapka” pokazuje całość, „Wypełnij pole” wypełnia okienko i może przyciąć brzegi.</li><li>Kliknij „Zapisz kartę”.</li></ol><h2>Jak przygotować mapkę</h2><ol><li>Najlepszy rozmiar to 1488 × 533 px (format JPG, poziomo).</li><li>Przycinaj wszystkie mapki tak samo, wtedy karty będą wyglądać jednakowo.</li></ol><h2>Jak poprawić lub dodać kartę</h2><ol><li>W bazie kliknij nazwę karty, popraw ją i ponownie zapisz.</li><li>„Nowa karta” otwiera pustą kartę z tą samą miejscowością.</li><li>„Usuń” kasuje kartę z bazy.</li></ol><h2>Jak drukować</h2><ol><li>„Drukuj tę kartę” drukuje bieżącą kartę.</li><li>W bazie zaznacz karty i wybierz „Drukuj zaznaczone” albo kliknij „Drukuj wszystkie”.</li><li>Ustaw: A4 poziomo, skala 100%, marginesy „brak”, kolor, bez nagłówków i stopek.</li><li>Każda karta ma 14,5 × 9,5 cm. Tnij wzdłuż znaczników.</li></ol><h2>Jak pracować na kilku urządzeniach</h2><ol><li>Baza zapisuje się tylko w tej przeglądarce. Regularnie klikaj „Pobierz kopię bazy”.</li><li>Na głównym urządzeniu użyj „Wczytaj kopię” dla każdego pliku. Przy tej samej karcie zostaje nowsza wersja.</li><li>Usunięta karta może wrócić po wczytaniu starszej kopii.</li></ol></dialog>
+<dialog id="help"><form method="dialog"><button>Zamknij</button></form><h2>Dodatkowe funkcje</h2><ol><li>„Obróć 90°” obraca mapkę.</li><li>„Drukuj zakres” drukuje tereny od–do.</li><li>„Ustaw wspólną bazę” łączy urządzenie z Dyskiem Google. Synchronizacja działa przy starcie, po zapisie i usunięciu oraz przyciskiem.</li><li>Zainstaluj aplikację z menu przeglądarki („Zainstaluj” lub „Dodaj do ekranu głównego”), wtedy otworzy się także bez internetu.</li></ol><h2>Jak zrobić kartę</h2><ol><li>Wpisz miejscowość, numer terenu i numer wersji. Wersja rośnie sama po każdej zapisanej poprawce.</li><li>Wybierz mapkę (JPG). Możesz też przeciągnąć ją na stronę lub wkleić przez Ctrl+V.</li><li>Przesuń mapkę na karcie i ustaw powiększenie. „Cała mapka” pokazuje całość, „Wypełnij pole” wypełnia okienko i może przyciąć brzegi.</li><li>Kliknij „Zapisz kartę”.</li></ol><h2>Jak przygotować mapkę</h2><ol><li>Najlepszy rozmiar to 1488 × 533 px (format JPG, poziomo).</li><li>Przycinaj wszystkie mapki tak samo, wtedy karty będą wyglądać jednakowo.</li></ol><h2>Jak poprawić lub dodać kartę</h2><ol><li>W bazie kliknij nazwę karty, popraw ją i ponownie zapisz.</li><li>„Nowa karta” otwiera pustą kartę z tą samą miejscowością.</li><li>„Usuń” kasuje kartę z bazy.</li></ol><h2>Jak drukować</h2><ol><li>„Drukuj tę kartę” drukuje bieżącą kartę.</li><li>W bazie zaznacz karty i wybierz „Drukuj zaznaczone” albo kliknij „Drukuj wszystkie”.</li><li>Ustaw: A4 poziomo, skala 100%, marginesy „brak”, kolor, bez nagłówków i stopek.</li><li>Każda karta ma 14,5 × 9,5 cm. Tnij wzdłuż znaczników.</li></ol><h2>Jak pracować na kilku urządzeniach</h2><ol><li>Baza zapisuje się tylko w tej przeglądarce. Regularnie klikaj „Pobierz kopię bazy”.</li><li>Na głównym urządzeniu użyj „Wczytaj kopię” dla każdego pliku. Przy tej samej karcie zostaje nowsza wersja.</li><li>Usunięta karta może wrócić po wczytaniu starszej kopii.</li></ol></dialog>
 <div id="print"></div>
 <script>
 const $=id=>document.getElementById(id), cv=$('cv');
@@ -100,9 +108,9 @@ function draw(canvas,c,img){
  g.setTransform(s,0,0,s,0,0);g.fillStyle='#fff';g.fillRect(0,0,W,H);
  g.translate(0,(H-267.7)/2);
  if(img){
-  const k=Math.min(BOX.w/img.width,BOX.h/img.height)*c.zoom,w=img.width*k,h=img.height*k;
+  const r=c.rot||0,[iw,ih]=r%2?[img.height,img.width]:[img.width,img.height],k=Math.min(BOX.w/iw,BOX.h/ih)*c.zoom,w=img.width*k,h=img.height*k;
   g.save();g.beginPath();g.rect(BOX.x,BOX.y,BOX.w,BOX.h);g.clip();
-  g.drawImage(img,BOX.x+(BOX.w-w)/2+c.dx,BOX.y+(BOX.h-h)/2+c.dy,w,h);g.restore();
+  g.translate(BOX.x+BOX.w/2+c.dx,BOX.y+BOX.h/2+c.dy);g.rotate(r*Math.PI/2);g.drawImage(img,-w/2,-h/2,w,h);g.restore();
  }
  g.fillStyle='#000';
  const serif='"Times New Roman",Tinos,"Liberation Serif",serif';
@@ -139,7 +147,7 @@ async function setMap(file){
   const i=await load(url),k=Math.min(1,2200/Math.max(i.width,i.height)),t=document.createElement('canvas');
   t.width=i.width*k;t.height=i.height*k;
   const g=t.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,t.width,t.height);g.drawImage(i,0,0,t.width,t.height);
-  card.img=t.toDataURL('image/jpeg',.92);card.zoom=1;card.dx=card.dy=0;$('zoom').value=1;
+  card.img=t.toDataURL('image/jpeg',.92);card.zoom=1;card.rot=0;card.dx=card.dy=0;$('zoom').value=1;
   pic=await load(card.img);change();
  }catch{alert('Nie udało się otworzyć obrazka. Zapisz mapkę jako JPG i spróbuj ponownie.')}
  URL.revokeObjectURL(url);
@@ -154,7 +162,7 @@ $('nr').oninput=e=>{card.nr=e.target.value;change()};
 $('ver').oninput=e=>{card.ver=e.target.value;change()};
 $('zoom').oninput=e=>{card.zoom=+e.target.value;change()};
 $('fit').onclick=()=>{card.zoom=1;card.dx=card.dy=0;$('zoom').value=1;change()};
-$('fill').onclick=()=>{if(!pic)return;const a=BOX.w/pic.width,b=BOX.h/pic.height;card.zoom=Math.min(4,Math.max(a,b)/Math.min(a,b));card.dx=card.dy=0;$('zoom').value=card.zoom;change()};
+$('fill').onclick=()=>{if(!pic)return;const t=(card.rot||0)%2,a=BOX.w/(t?pic.height:pic.width),b=BOX.h/(t?pic.width:pic.height);card.zoom=Math.min(4,Math.max(a,b)/Math.min(a,b));card.dx=card.dy=0;$('zoom').value=card.zoom;change()};
 let last=null;
 cv.onpointerdown=e=>{last=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
 cv.onpointerup=cv.onpointercancel=()=>last=null;
@@ -164,9 +172,9 @@ cv.onpointermove=e=>{if(!last||!pic)return;const k=W/cv.clientWidth;card.dx+=(e.
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const store=m=>db.transaction('karty',m).objectStore('karty');
 async function refresh(){
- cards=await req(store('readonly').getAll());
+ cards=(await req(store('readonly').getAll())).filter(c=>!c.del);
  cards.sort((a,b)=>(!a.nr-!b.nr)||a.nr.localeCompare(b.nr,'pl',{numeric:true})||a.miejsc.localeCompare(b.miejsc,'pl'));
- list();
+ list();remind();
 }
 function list(){
  const q=$('q').value.toLowerCase();$('list').textContent='';
@@ -174,7 +182,7 @@ function list(){
   const li=document.createElement('li'),ch=document.createElement('input'),o=document.createElement('button'),d=document.createElement('button');
   ch.type='checkbox';ch.checked=picked.has(c.id);ch.onchange=()=>ch.checked?picked.add(c.id):picked.delete(c.id);
   o.className='open';o.textContent=`${c.nr||'bez numeru'} · ${c.miejsc||'bez miejscowości'} · wer. ${c.ver??'1'}`;o.onclick=()=>{if(canLeave())show(c)};
-  d.textContent='Usuń';d.onclick=async()=>{if(!confirm('Usunąć tę kartę z bazy?'))return;await req(store('readwrite').delete(c.id));picked.delete(c.id);refresh()};
+  d.textContent='Usuń';d.onclick=async()=>{if(!confirm('Usunąć tę kartę z bazy?'))return;await req(store('readwrite').put({id:c.id,del:true,upd:Date.now(),miejsc:'',nr:''}));picked.delete(c.id);await refresh();sync()};
   li.append(ch,o,d);$('list').append(li);
  }
  if(!cards.length)$('list').textContent='Baza jest pusta. Uzupełnij kartę i kliknij „Zapisz kartę”.';
@@ -185,19 +193,20 @@ $('save').onclick=async()=>{
  if(!db)return alert('Baza jest niedostępna w tej przeglądarce.');
  try{
   const old=await req(store('readonly').get(card.id));
-  if(old){
-   const edited=['miejsc','nr','img','zoom','dx','dy'].some(k=>old[k]!==card[k]),before=old.ver??'1',now=card.ver??'1';
+  if(card.nr.trim()&&cards.some(c=>c.id!==card.id&&c.nr.trim()===card.nr.trim())&&!confirm('Karta z numerem '+card.nr+' już jest w bazie. Zapisać mimo to?'))return;
+  if(old&&!old.del){
+   const edited=['miejsc','nr','img','zoom','dx','dy','rot'].some(k=>(old[k]||0)!==(card[k]||0)),before=old.ver??'1',now=card.ver??'1';
    if(!edited&&now===before){dirty=false;return alert('Brak zmian do zapisania.')}
    if(edited&&now===before)card.ver=String((parseInt(before,10)||0)+1);
   }
-  card.upd=Date.now();await req(store('readwrite').put({...card}));$('ver').value=card.ver??'1';redraw();dirty=false;await refresh();alert('Karta zapisana.')}
+  card.upd=Date.now();await req(store('readwrite').put({...card}));$('ver').value=card.ver??'1';redraw();dirty=false;await refresh();alert('Karta zapisana.');sync()}
  catch{alert('Nie udało się zapisać karty.')}
 };
 $('new').onclick=()=>{if(canLeave())show({...blank(),miejsc:card.miejsc})};
 
 function download(href,name){const a=document.createElement('a');a.href=href;a.download=name;a.click()}
 $('jpg').onclick=()=>download(cv.toDataURL('image/jpeg',.95),`teren_${card.nr||'karta'}.jpg`.replace(/[\/\\ ]/g,'-'));
-$('exp').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(cards)],{type:'application/json'}));download(u,'karty-terenu-kopia.json');setTimeout(()=>URL.revokeObjectURL(u),1000)};
+$('exp').onclick=async()=>{const all=await req(store('readonly').getAll());localStorage.setItem('kopia',Date.now());remind();const u=URL.createObjectURL(new Blob([JSON.stringify(all)],{type:'application/json'}));download(u,'karty-terenu-kopia.json');setTimeout(()=>URL.revokeObjectURL(u),1000)};
 $('imp').onchange=async e=>{
  try{
   const data=JSON.parse(await e.target.files[0].text());
@@ -247,13 +256,48 @@ $('printSel').onclick=()=>{const s=cards.filter(c=>picked.has(c.id));s.length?pr
 $('printAll').onclick=()=>cards.length?print4(cards):alert('Baza jest pusta.');
 $('prev').onclick=()=>preview([card]);
 $('prevSel').onclick=()=>preview(chosen());
+$('rot').onclick=()=>{card.rot=((card.rot||0)+1)%4;card.zoom=1;card.dx=card.dy=0;$('zoom').value=1;change()};
+$('printRange').onclick=()=>{const a=parseInt($('od').value,10),b=parseInt($('do').value,10),s=cards.filter(c=>{const n=parseInt(c.nr,10);return n>=a&&n<=b});s.length?print4(s):alert('Brak kart w tym zakresie. Wpisz oba numery.')};
+function remind(){const t=+localStorage.getItem('kopia')||0,n=cards.filter(c=>(c.upd||0)>t).length;$('remind').textContent=(t?'Ostatnia kopia: '+new Date(t).toLocaleDateString('pl'):'Nie pobrano jeszcze kopii bazy')+'. Zmienione od tego czasu: '+n+'.'}
+
+/* wspólna baza: Google Apps Script, pliki na Dysku */
+let busy=false,again=false;
+async function api(body){
+ const r=await fetch(localStorage.getItem('url'),{method:'POST',body:JSON.stringify({key:localStorage.getItem('key'),...body})}),j=await r.json();
+ if(j.error)throw Error(j.error);return j;
+}
+async function sync(){
+ if(!db||!localStorage.getItem('url'))return;
+ if(busy){again=true;return}
+ busy=true;$('status').textContent='Synchronizacja…';
+ try{
+  const remote=new Map((await api({action:'list'})).items.map(i=>[i.id,i.upd]));
+  const local=new Map((await req(store('readonly').getAll())).map(c=>[c.id,c]));
+  for(const [id,upd] of remote)if(!local.has(id)||upd>(local.get(id).upd||0)){
+   const {card:c}=await api({action:'get',id}),now=await req(store('readonly').get(id));
+   if(!now||(c.upd||0)>(now.upd||0)){await req(store('readwrite').put(c));if(id===card.id&&!dirty&&!c.del)await show(c)}
+  }
+  for(const c of local.values())if(!remote.has(c.id)||(c.upd||0)>remote.get(c.id))await api({action:'put',card:c});
+  await refresh();$('status').textContent='Zsynchronizowano o '+new Date().toLocaleTimeString('pl');
+ }catch(e){$('status').textContent='Brak synchronizacji: '+e.message}
+ busy=false;if(again){again=false;sync()}
+}
+$('syncBtn').onclick=()=>localStorage.getItem('url')?sync():alert('Najpierw ustaw wspólną bazę.');
+$('cfg').onclick=()=>{
+ const u=prompt('Adres aplikacji internetowej Apps Script (kończy się na /exec). Puste pole wyłącza synchronizację.',localStorage.getItem('url')||'');if(u===null)return;
+ if(!u.trim()){localStorage.removeItem('url');$('status').textContent='';return}
+ const k=prompt('Hasło ustawione w Kod.gs');if(!k)return;
+ localStorage.setItem('url',u.trim());localStorage.setItem('key',k);sync();
+};
+window.addEventListener('online',sync);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 window.onbeforeunload=e=>{if(dirty)e.preventDefault()};
 
 redraw();
 try{
  const r=indexedDB.open('karty-terenu',1);
  r.onupgradeneeded=()=>r.result.createObjectStore('karty',{keyPath:'id'});
- r.onsuccess=()=>{db=r.result;refresh()};
+ r.onsuccess=()=>{db=r.result;refresh().then(sync)};
 }catch{$('list').textContent='Baza jest niedostępna w tej przeglądarce.'}
 </script>
 </body>

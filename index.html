@@ -7,7 +7,7 @@
 <style>
 :root{--bg:#e8ece6;--panel:#fff;--ink:#17211b;--line:#b9c2b8;--acc:#1f5c46;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#151b17;--panel:#202822;--ink:#e6ece7;--line:#47534a;--acc:#58a687;color-scheme:dark}}
-*{box-sizing:border-box}
+*{box-sizing:border-box}input[type=text]{max-width:100%}
 body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
 main{max-width:1100px;margin:auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr) 300px}
 @media(max-width:800px){main{grid-template-columns:minmax(0,1fr)}}
@@ -48,7 +48,7 @@ dialog li{display:list-item;border:0;padding:2px 0}ol{padding-left:22px}
 <section>
  <div class="row" style="justify-content:space-between"><h1>Karty terenu</h1><button onclick="document.getElementById('help').showModal()">Samouczek</button></div>
  <div class="row">
-  <label>Miejscowość <input type="text" id="miejsc"></label>
+  <label>Miejscowość <input type="text" id="miejsc" size="34"></label>
   <label>Teren nr <input type="text" id="nr" size="6"></label>
  </div>
  <div class="row">
@@ -111,8 +111,8 @@ function draw(canvas,c,img){
  font(12);text('Karta z mapą terenu',150.9,31.5,112);
  font(10.4);text('Miejscowość:',28.4,54.7,59.1);text('Teren nr:',269.3,54.7,41.3);
  dots(89.5,266.9);dots(313,385.5);
- const value=(t,x,w)=>{if(!t)return;font(11,false);text(t,x,52.8,Math.min(w,g.measureText(t).width))};
- value(c.miejsc,93,171);value(c.nr,316,68);
+ const value=(t,x1,x2)=>{if(!t)return;font(11,false);const w=Math.min(x2-x1-4,g.measureText(t).width);text(t,(x1+x2-w)/2,52.8,w)};
+ value(c.miejsc,89.5,266.9);value(c.nr,313,385.5);
  font(7.2,true,'Helvetica,Arial,sans-serif');text('(Przyklej mapkę lub naszkicuj teren)',135.8,200.5,142.2);
  font(10);
  text('Prosimy przechowywać tę kartę w oprawce. Karty nie należy brudzić, zaginać ani',28.4,212.5,357.1);

@@ -50,6 +50,7 @@ dialog li{display:list-item;border:0;padding:2px 0}ol{padding-left:22px}
  <div class="row">
   <label>Miejscowość <input type="text" id="miejsc" size="34"></label>
   <label>Teren nr <input type="text" id="nr" size="6"></label>
+  <label>Wersja <input type="text" id="ver" size="4" value="1"></label>
  </div>
  <div class="row">
   <label class="btn">Wybierz mapkę (JPG) <input type="file" id="file" accept="image/*" hidden></label>
@@ -82,12 +83,12 @@ dialog li{display:list-item;border:0;padding:2px 0}ol{padding-left:22px}
  </div>
 </section>
 </main>
-<dialog id="help"><form method="dialog"><button>Zamknij</button></form><h2>Jak zrobić kartę</h2><ol><li>Wpisz miejscowość i numer terenu.</li><li>Wybierz mapkę (JPG). Możesz też przeciągnąć ją na stronę lub wkleić przez Ctrl+V.</li><li>Przesuń mapkę na karcie i ustaw powiększenie. „Cała mapka” pokazuje całość, „Wypełnij pole” wypełnia okienko i może przyciąć brzegi.</li><li>Kliknij „Zapisz kartę”.</li></ol><h2>Jak przygotować mapkę</h2><ol><li>Najlepszy rozmiar to 1488 × 533 px (format JPG, poziomo).</li><li>Przycinaj wszystkie mapki tak samo, wtedy karty będą wyglądać jednakowo.</li></ol><h2>Jak poprawić lub dodać kartę</h2><ol><li>W bazie kliknij nazwę karty, popraw ją i ponownie zapisz.</li><li>„Nowa karta” otwiera pustą kartę z tą samą miejscowością.</li><li>„Usuń” kasuje kartę z bazy.</li></ol><h2>Jak drukować</h2><ol><li>„Drukuj tę kartę” drukuje bieżącą kartę.</li><li>W bazie zaznacz karty i wybierz „Drukuj zaznaczone” albo kliknij „Drukuj wszystkie”.</li><li>Ustaw: A4 poziomo, skala 100%, marginesy „brak”, kolor, bez nagłówków i stopek.</li><li>Każda karta ma 14,5 × 9,5 cm. Tnij wzdłuż znaczników.</li></ol><h2>Jak pracować na kilku urządzeniach</h2><ol><li>Baza zapisuje się tylko w tej przeglądarce. Regularnie klikaj „Pobierz kopię bazy”.</li><li>Na głównym urządzeniu użyj „Wczytaj kopię” dla każdego pliku. Przy tej samej karcie zostaje nowsza wersja.</li><li>Usunięta karta może wrócić po wczytaniu starszej kopii.</li></ol></dialog>
+<dialog id="help"><form method="dialog"><button>Zamknij</button></form><h2>Jak zrobić kartę</h2><ol><li>Wpisz miejscowość, numer terenu i numer wersji. Wersja rośnie sama po każdej zapisanej poprawce.</li><li>Wybierz mapkę (JPG). Możesz też przeciągnąć ją na stronę lub wkleić przez Ctrl+V.</li><li>Przesuń mapkę na karcie i ustaw powiększenie. „Cała mapka” pokazuje całość, „Wypełnij pole” wypełnia okienko i może przyciąć brzegi.</li><li>Kliknij „Zapisz kartę”.</li></ol><h2>Jak przygotować mapkę</h2><ol><li>Najlepszy rozmiar to 1488 × 533 px (format JPG, poziomo).</li><li>Przycinaj wszystkie mapki tak samo, wtedy karty będą wyglądać jednakowo.</li></ol><h2>Jak poprawić lub dodać kartę</h2><ol><li>W bazie kliknij nazwę karty, popraw ją i ponownie zapisz.</li><li>„Nowa karta” otwiera pustą kartę z tą samą miejscowością.</li><li>„Usuń” kasuje kartę z bazy.</li></ol><h2>Jak drukować</h2><ol><li>„Drukuj tę kartę” drukuje bieżącą kartę.</li><li>W bazie zaznacz karty i wybierz „Drukuj zaznaczone” albo kliknij „Drukuj wszystkie”.</li><li>Ustaw: A4 poziomo, skala 100%, marginesy „brak”, kolor, bez nagłówków i stopek.</li><li>Każda karta ma 14,5 × 9,5 cm. Tnij wzdłuż znaczników.</li></ol><h2>Jak pracować na kilku urządzeniach</h2><ol><li>Baza zapisuje się tylko w tej przeglądarce. Regularnie klikaj „Pobierz kopię bazy”.</li><li>Na głównym urządzeniu użyj „Wczytaj kopię” dla każdego pliku. Przy tej samej karcie zostaje nowsza wersja.</li><li>Usunięta karta może wrócić po wczytaniu starszej kopii.</li></ol></dialog>
 <div id="print"></div>
 <script>
 const $=id=>document.getElementById(id), cv=$('cv');
 const W=413.9,H=W*95/145,BOX={x:28.4,y:62,w:357.1,h:128};
-const blank=()=>({id:Date.now()+'-'+Math.random().toString(36).slice(2,7),miejsc:'',nr:'',img:'',zoom:1,dx:0,dy:0});
+const blank=()=>({id:Date.now()+'-'+Math.random().toString(36).slice(2,7),miejsc:'',nr:'',ver:'1',img:'',zoom:1,dx:0,dy:0});
 let card=blank(),pic=null,cards=[],dirty=false,db;
 const picked=new Set();
 
@@ -119,6 +120,7 @@ function draw(canvas,c,img){
  text('nanosić na niej oznaczeń. Po każdym opracowaniu terenu prosimy poinformować',28.4,222.2,357.1);
  text('o tym brata, który zajmuje się terenami.',28.4,232,170.8);
  font(6.4,false);text('S-12-P',28.5,248.5,18.2);text('6/72',59.9,248.5,13.8);
+ const v='wer. '+(c.ver??'1');if(c.ver!=='')text(v,385.5-g.measureText(v).width,248.5);
 }
 
 const redraw=()=>draw(cv,card,pic);
@@ -127,7 +129,7 @@ const canLeave=()=>!dirty||confirm('Ta karta ma niezapisane zmiany. Porzucić je
 
 async function show(c){
  card={...c};pic=await load(c.img);dirty=false;
- $('miejsc').value=c.miejsc;$('nr').value=c.nr;$('zoom').value=c.zoom;redraw();
+ $('miejsc').value=c.miejsc;$('nr').value=c.nr;$('ver').value=c.ver??'1';$('zoom').value=c.zoom;redraw();
 }
 
 async function setMap(file){
@@ -149,6 +151,7 @@ document.ondrop=e=>{e.preventDefault();setMap(e.dataTransfer.files[0])};
 document.onpaste=e=>{const f=e.clipboardData.files[0];if(f)setMap(f)};
 $('miejsc').oninput=e=>{card.miejsc=e.target.value;change()};
 $('nr').oninput=e=>{card.nr=e.target.value;change()};
+$('ver').oninput=e=>{card.ver=e.target.value;change()};
 $('zoom').oninput=e=>{card.zoom=+e.target.value;change()};
 $('fit').onclick=()=>{card.zoom=1;card.dx=card.dy=0;$('zoom').value=1;change()};
 $('fill').onclick=()=>{if(!pic)return;const a=BOX.w/pic.width,b=BOX.h/pic.height;card.zoom=Math.min(4,Math.max(a,b)/Math.min(a,b));card.dx=card.dy=0;$('zoom').value=card.zoom;change()};
@@ -162,7 +165,7 @@ const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no
 const store=m=>db.transaction('karty',m).objectStore('karty');
 async function refresh(){
  cards=await req(store('readonly').getAll());
- cards.sort((a,b)=>a.miejsc.localeCompare(b.miejsc,'pl')||a.nr.localeCompare(b.nr,'pl',{numeric:true}));
+ cards.sort((a,b)=>(!a.nr-!b.nr)||a.nr.localeCompare(b.nr,'pl',{numeric:true})||a.miejsc.localeCompare(b.miejsc,'pl'));
  list();
 }
 function list(){
@@ -170,7 +173,7 @@ function list(){
  for(const c of cards.filter(c=>(c.miejsc+' '+c.nr).toLowerCase().includes(q))){
   const li=document.createElement('li'),ch=document.createElement('input'),o=document.createElement('button'),d=document.createElement('button');
   ch.type='checkbox';ch.checked=picked.has(c.id);ch.onchange=()=>ch.checked?picked.add(c.id):picked.delete(c.id);
-  o.className='open';o.textContent=`${c.nr||'bez numeru'} · ${c.miejsc||'bez miejscowości'}`;o.onclick=()=>{if(canLeave())show(c)};
+  o.className='open';o.textContent=`${c.nr||'bez numeru'} · ${c.miejsc||'bez miejscowości'} · wer. ${c.ver??'1'}`;o.onclick=()=>{if(canLeave())show(c)};
   d.textContent='Usuń';d.onclick=async()=>{if(!confirm('Usunąć tę kartę z bazy?'))return;await req(store('readwrite').delete(c.id));picked.delete(c.id);refresh()};
   li.append(ch,o,d);$('list').append(li);
  }
@@ -180,7 +183,14 @@ $('q').oninput=list;
 $('all').onchange=e=>{picked.clear();if(e.target.checked)cards.forEach(c=>picked.add(c.id));list()};
 $('save').onclick=async()=>{
  if(!db)return alert('Baza jest niedostępna w tej przeglądarce.');
- try{card.upd=Date.now();await req(store('readwrite').put({...card}));dirty=false;await refresh();alert('Karta zapisana.')}
+ try{
+  const old=await req(store('readonly').get(card.id));
+  if(old){
+   const edited=['miejsc','nr','img','zoom','dx','dy'].some(k=>old[k]!==card[k]),before=old.ver??'1',now=card.ver??'1';
+   if(!edited&&now===before){dirty=false;return alert('Brak zmian do zapisania.')}
+   if(edited&&now===before)card.ver=String((parseInt(before,10)||0)+1);
+  }
+  card.upd=Date.now();await req(store('readwrite').put({...card}));$('ver').value=card.ver??'1';redraw();dirty=false;await refresh();alert('Karta zapisana.')}
  catch{alert('Nie udało się zapisać karty.')}
 };
 $('new').onclick=()=>{if(canLeave())show({...blank(),miejsc:card.miejsc})};

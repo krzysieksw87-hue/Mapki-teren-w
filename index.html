@@ -37,6 +37,27 @@ li .open{justify-content:flex-start;text-align:left;min-width:0;overflow-wrap:an
 </style>
 
 <script>
+const $ = typeof window.$ === 'function' ? window.$ : id => document.getElementById(id);
+const OG = typeof window.OG === 'string' ? window.OG : 'Ogólne';
+const DEF = Array.isArray(window.DEF) ? window.DEF : [OG];
+const W = typeof window.W === 'number' ? window.W : 413.8;
+const H = typeof window.H === 'number' ? window.H : 271.1;
+const BOX = typeof window.BOX === 'object' && window.BOX ? window.BOX : { x: 28.4, y: 60, w: 357.1, h: 132 };
+
+let db = window.db ?? null;
+let cards = Array.isArray(window.cards) ? window.cards : [];
+let groups = Array.isArray(window.groups) ? window.groups : [...DEF];
+let tab = window.tab ?? null;
+let sig = window.sig ?? '';
+let dirty = false;
+let pic = null;
+const picked = new Set();
+let card = { id: 'nowa', miejsc: '', nr: '', ver: '1', grupa: OG, img: '', zoom: 1, rot: 0, dx: 0, dy: 0, upd: 0, logs: [] };
+const cv = $('cv') || document.createElement('canvas');
+const blank = typeof window.blank === 'function'
+  ? window.blank
+  : () => ({ id: 'k-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), miejsc: '', nr: '', ver: '1', grupa: OG, img: '', zoom: 1, rot: 0, dx: 0, dy: 0, upd: 0, logs: [] });
+
 const params = new URLSearchParams(location.search);
 const sharedGroup = (params.get('grupa') || '').trim();
 const sharedToken = (params.get('token') || '').trim();
@@ -70,6 +91,7 @@ const load = src => new Promise((ok, no) => {
 
 /* jedna funkcja rysuje kartę: podgląd, JPG i wydruk są identyczne (bez logów/zakazów) */
 function draw(canvas, c, img) {
+  if (!canvas || !canvas.getContext) return;
   const g = canvas.getContext('2d'), s = canvas.width / W;
   g.setTransform(s, 0, 0, s, 0, 0);
   g.fillStyle = '#fff';
@@ -121,13 +143,13 @@ function draw(canvas, c, img) {
   if (c.ver !== '') text(v, 385.5 - g.measureText(v).width, 248.5);
 }
 
-const redraw = () => { cv.style.touchAction = pic ? 'none' : 'pan-y'; draw(cv, card, pic); };
+const redraw = () => { if (cv.style) cv.style.touchAction = pic ? 'none' : 'pan-y'; draw(cv, card, pic); };
 const change = () => { dirty = true; redraw(); };
 const canLeave = () => !dirty || confirm('Ta karta ma niezapisane zmiany. Porzucić je?');
 
 function renderLogs() {
   if (!card || !card.id) return;
-  let box = document.getElementById('cardLogsBox');
+  let box = $('cardLogsBox');
   if (!box) {
     box = document.createElement('section');
     box.id = 'cardLogsBox';
@@ -213,11 +235,11 @@ async function show(c) {
   card = { ...c, logs: mergeLogs([], c.logs) };
   pic = await load(c.img);
   dirty = false;
-  $('miejsc').value = c.miejsc || '';
-  $('nr').value = c.nr || '';
-  $('ver').value = c.ver ?? '1';
+  if ($('miejsc')) $('miejsc').value = c.miejsc || '';
+  if ($('nr')) $('nr').value = c.nr || '';
+  if ($('ver')) $('ver').value = c.ver ?? '1';
   fillGroups();
-  $('zoom').value = c.zoom ?? 1;
+  if ($('zoom')) $('zoom').value = c.zoom ?? 1;
   redraw();
   renderLogs();
 }
@@ -233,7 +255,7 @@ async function setMap(file) {
     g.fillStyle = '#fff'; g.fillRect(0, 0, t.width, t.height); g.drawImage(i, 0, 0, t.width, t.height);
     card.img = t.toDataURL('image/jpeg', .92);
     card.zoom = 1; card.rot = 0; card.dx = card.dy = 0;
-    $('zoom').value = 1;
+    if ($('zoom')) $('zoom').value = 1;
     pic = await load(card.img);
     change();
   } catch {
@@ -242,26 +264,26 @@ async function setMap(file) {
   URL.revokeObjectURL(url);
 }
 
-$('file').onchange = e => { setMap(e.target.files[0]); e.target.value = ''; };
+if ($('file')) $('file').onchange = e => { setMap(e.target.files[0]); e.target.value = ''; };
 document.ondragover = e => e.preventDefault();
 document.ondrop = e => { e.preventDefault(); setMap(e.dataTransfer.files[0]); };
 document.onpaste = e => { const f = e.clipboardData?.files?.[0]; if (f) setMap(f); };
-$('miejsc').oninput = e => { card.miejsc = e.target.value; change(); };
-$('nr').oninput = e => { card.nr = e.target.value; change(); };
-$('ver').oninput = e => { card.ver = e.target.value; change(); };
-$('zoom').oninput = e => { card.zoom = +e.target.value; change(); };
-$('fit').onclick = () => { card.zoom = 1; card.dx = card.dy = 0; $('zoom').value = 1; change(); };
-$('fill').onclick = () => {
+if ($('miejsc')) $('miejsc').oninput = e => { card.miejsc = e.target.value; change(); };
+if ($('nr')) $('nr').oninput = e => { card.nr = e.target.value; change(); };
+if ($('ver')) $('ver').oninput = e => { card.ver = e.target.value; change(); };
+if ($('zoom')) $('zoom').oninput = e => { card.zoom = +e.target.value; change(); };
+if ($('fit')) $('fit').onclick = () => { card.zoom = 1; card.dx = card.dy = 0; if ($('zoom')) $('zoom').value = 1; change(); };
+if ($('fill')) $('fill').onclick = () => {
   if (!pic) return;
   const t = (card.rot || 0) % 2, a = BOX.w / (t ? pic.height : pic.width), b = BOX.h / (t ? pic.width : pic.height);
   card.zoom = Math.min(4, Math.max(a, b) / Math.min(a, b));
   card.dx = card.dy = 0;
-  $('zoom').value = card.zoom;
+  if ($('zoom')) $('zoom').value = card.zoom;
   change();
 };
 
 const pts = new Map();
-cv.onpointerdown = e => { pts.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); };
+cv.onpointerdown = e => { pts.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture?.(e.pointerId); };
 cv.onpointerup = cv.onpointercancel = e => pts.delete(e.pointerId);
 cv.onpointermove = e => {
   const old = pts.get(e.pointerId);
@@ -269,9 +291,9 @@ cv.onpointermove = e => {
   const now = [e.clientX, e.clientY], other = [...pts].find(([id]) => id !== e.pointerId);
   if (other) {
     const d = q => Math.hypot(q[0] - other[1][0], q[1] - other[1][1]);
-    if (d(old)) { card.zoom = Math.min(4, Math.max(.5, card.zoom * d(now) / d(old))); $('zoom').value = card.zoom; }
+    if (d(old)) { card.zoom = Math.min(4, Math.max(.5, card.zoom * d(now) / d(old))); if ($('zoom')) $('zoom').value = card.zoom; }
   } else {
-    const k = W / cv.clientWidth;
+    const k = W / (cv.clientWidth || W);
     card.dx += (now[0] - old[0]) * k;
     card.dy += (now[1] - old[1]) * k;
   }
@@ -290,20 +312,23 @@ async function refresh() {
     list(); remind(); fillGroups(); gallery();
     return;
   }
+  if (!db) return;
   cards = (await req(store('readonly').getAll())).filter(c => !c.del);
   const cfg = cards.find(c => c.cfg);
   cards = cards.filter(c => !c.cfg);
   groups = [...new Set([...(cfg ? cfg.list : DEF), ...cards.map(c => c.grupa || OG)])].filter(g => g !== OG).concat(OG);
   if (tab && !groups.includes(tab)) tab = null;
-  cards.sort((a, b) => (!a.nr - !b.nr) || a.nr.localeCompare(b.nr, 'pl', { numeric: true }) || a.miejsc.localeCompare(b.miejsc, 'pl'));
+  cards.sort((a, b) => (!a.nr - !b.nr) || (a.nr || '').localeCompare(b.nr || '', 'pl', { numeric: true }) || (a.miejsc || '').localeCompare(b.miejsc || '', 'pl'));
   list(); remind(); fillGroups(); gallery();
 }
 
 function list() {
+  const ul = $('list');
+  if (!ul) return;
   const src = activeCards();
-  const q = $('q').value.toLowerCase();
-  $('list').textContent = '';
-  for (const c of src.filter(c => (c.miejsc + ' ' + c.nr).toLowerCase().includes(q))) {
+  const q = ($('q')?.value || '').toLowerCase();
+  ul.textContent = '';
+  for (const c of src.filter(c => ((c.miejsc || '') + ' ' + (c.nr || '')).toLowerCase().includes(q))) {
     const li = document.createElement('li'), ch = document.createElement('input'), o = document.createElement('button'), d = document.createElement('button');
     ch.type = 'checkbox'; ch.checked = picked.has(c.id);
     ch.onchange = () => ch.checked ? picked.add(c.id) : picked.delete(c.id);
@@ -320,20 +345,20 @@ function list() {
       sync();
     };
     li.append(ch, o, d);
-    $('list').append(li);
+    ul.append(li);
   }
-  if (!src.length) $('list').textContent = 'Baza jest pusta. Uzupełnij kartę i kliknij „Zapisz kartę”.';
+  if (!src.length) ul.textContent = 'Baza jest pusta. Uzupełnij kartę i kliknij „Zapisz kartę”.';
 }
 
-$('q').oninput = list;
-$('all').onchange = e => { picked.clear(); if (e.target.checked) activeCards().forEach(c => picked.add(c.id)); list(); };
+if ($('q')) $('q').oninput = list;
+if ($('all')) $('all').onchange = e => { picked.clear(); if (e.target.checked) activeCards().forEach(c => picked.add(c.id)); list(); };
 
-$('save').onclick = async () => {
+if ($('save')) $('save').onclick = async () => {
   if (isShared) return alert('Tryb linku grupowego jest tylko do odczytu.');
   if (!db) return alert('Baza jest niedostępna w tej przeglądarce.');
   try {
     const old = await req(store('readonly').get(card.id));
-    if (card.nr.trim() && cards.some(c => c.id !== card.id && c.nr.trim() === card.nr.trim()) && !confirm('Karta z numerem ' + card.nr + ' już jest w bazie. Zapisać mimo to?')) return;
+    if (card.nr?.trim() && cards.some(c => c.id !== card.id && c.nr?.trim() === card.nr.trim()) && !confirm('Karta z numerem ' + card.nr + ' już jest w bazie. Zapisać mimo to?')) return;
     if (old && !old.del) {
       const edited = ['miejsc', 'nr', 'img', 'zoom', 'dx', 'dy', 'rot'].some(k => (old[k] || 0) !== (card[k] || 0));
       const logsChanged = JSON.stringify(mergeLogs([], old.logs)) !== JSON.stringify(mergeLogs([], card.logs));
@@ -347,7 +372,7 @@ $('save').onclick = async () => {
     card.logs = mergeLogs(old?.logs, card.logs);
     card.upd = Date.now();
     await req(store('readwrite').put({ ...card }));
-    $('ver').value = card.ver ?? '1';
+    if ($('ver')) $('ver').value = card.ver ?? '1';
     redraw();
     dirty = false;
     await refresh();
@@ -358,11 +383,11 @@ $('save').onclick = async () => {
   }
 };
 
-$('new').onclick = () => { if (!isShared && canLeave()) show({ ...blank(), miejsc: card.miejsc, grupa: tab || card.grupa || OG, logs: [] }); };
+if ($('new')) $('new').onclick = () => { if (!isShared && canLeave()) show({ ...blank(), miejsc: card.miejsc, grupa: tab || card.grupa || OG, logs: [] }); };
 
 function download(href, name) { const a = document.createElement('a'); a.href = href; a.download = name; a.click(); }
-$('jpg').onclick = () => download(cv.toDataURL('image/jpeg', .95), `teren_${card.nr || 'karta'}.jpg`.replace(/[/\ ]/g, '-'));
-$('exp').onclick = async () => {
+if ($('jpg')) $('jpg').onclick = () => download(cv.toDataURL('image/jpeg', .95), `teren_${card.nr || 'karta'}.jpg`.replace(/[/\ ]/g, '-'));
+if ($('exp')) $('exp').onclick = async () => {
   const all = isShared ? sharedCards : await req(store('readonly').getAll());
   localStorage.setItem('kopia', Date.now());
   remind();
@@ -370,7 +395,7 @@ $('exp').onclick = async () => {
   download(u, 'karty-terenu-kopia.json');
   setTimeout(() => URL.revokeObjectURL(u), 1000);
 };
-$('imp').onchange = async e => {
+if ($('imp')) $('imp').onchange = async e => {
   if (isShared) return;
   try {
     const data = JSON.parse(await e.target.files[0].text());
@@ -395,6 +420,7 @@ $('imp').onchange = async e => {
 async function build(items) {
   document.body.classList.remove('print-report');
   const w = 145, h = 95, x0 = (297 - 2 * w) / 2, y0 = (209.5 - 2 * h) / 2, out = $('print');
+  if (!out) return;
   out.textContent = '';
   let sheet;
   const tmp = document.createElement('canvas'); tmp.width = 1725; tmp.height = 1130;
@@ -405,7 +431,7 @@ async function build(items) {
     return el;
   };
   for (let n = 0; n < items.length; n++) {
-    if (n % 4 == 0) {
+    if (n % 4 === 0) {
       sheet = document.createElement('div'); sheet.className = 'sheet'; out.append(sheet);
       for (let i = 0; i < 3; i++) {
         const x = x0 + i * w, y = y0 + i * h;
@@ -419,11 +445,13 @@ async function build(items) {
     await im.decode();
   }
 }
-function fitPreview() { $('print').style.setProperty('--z', Math.min(1, ($('print').clientWidth - 24) / 1123)); }
-function closePreview() { $('print').classList.remove('show'); }
+function fitPreview() { const p = $('print'); if (p) p.style.setProperty('--z', Math.min(1, (p.clientWidth - 24) / 1123)); }
+function closePreview() { $('print')?.classList.remove('show'); }
 async function preview(items) {
   await build(items);
-  const out = $('print'), bar = document.createElement('div'), go = document.createElement('button'), x = document.createElement('button');
+  const out = $('print');
+  if (!out) return;
+  const bar = document.createElement('div'), go = document.createElement('button'), x = document.createElement('button');
   bar.id = 'bar'; go.className = 'main'; go.textContent = 'Drukuj'; go.onclick = () => window.print();
   x.textContent = 'Zamknij podgląd'; x.onclick = closePreview;
   bar.append(go, x); out.prepend(bar); out.classList.add('show'); out.scrollTop = 0; fitPreview();
@@ -432,21 +460,23 @@ window.onresize = fitPreview;
 document.onkeydown = e => { if (e.key === 'Escape') { closePreview(); $('report')?.classList.remove('show'); } };
 const chosen = () => { const s = activeCards().filter(c => picked.has(c.id)); return s.length ? s : [card]; };
 async function print4(items) { await build(items); window.print(); }
-$('one').onclick = () => print4([card]);
-$('printSel').onclick = () => { const s = chosen(); s.length ? print4(s) : alert('Zaznacz karty w bazie.'); };
-$('printAll').onclick = () => activeCards().length ? print4(activeCards()) : alert('Baza jest pusta.');
-$('prev').onclick = () => preview([card]);
-$('prevSel').onclick = () => preview(chosen());
-$('rot').onclick = () => { card.rot = ((card.rot || 0) + 1) % 4; card.zoom = 1; card.dx = card.dy = 0; $('zoom').value = 1; change(); };
-$('printRange').onclick = () => {
-  const a = parseInt($('od').value, 10), b = parseInt($('do').value, 10);
+if ($('one')) $('one').onclick = () => print4([card]);
+if ($('printSel')) $('printSel').onclick = () => { const s = chosen(); s.length ? print4(s) : alert('Zaznacz karty w bazie.'); };
+if ($('printAll')) $('printAll').onclick = () => activeCards().length ? print4(activeCards()) : alert('Baza jest pusta.');
+if ($('prev')) $('prev').onclick = () => preview([card]);
+if ($('prevSel')) $('prevSel').onclick = () => preview(chosen());
+if ($('rot')) $('rot').onclick = () => { card.rot = ((card.rot || 0) + 1) % 4; card.zoom = 1; card.dx = card.dy = 0; if ($('zoom')) $('zoom').value = 1; change(); };
+if ($('printRange')) $('printRange').onclick = () => {
+  const a = parseInt($('od')?.value, 10), b = parseInt($('do')?.value, 10);
   const s = activeCards().filter(c => { const n = parseInt(c.nr, 10); return n >= a && n <= b; });
   s.length ? print4(s) : alert('Brak kart w tym zakresie. Wpisz oba numery.');
 };
 function remind() {
+  const el = $('remind');
+  if (!el) return;
   const t = +localStorage.getItem('kopia') || 0;
   const n = activeCards().filter(c => (c.upd || 0) > t).length;
-  $('remind').textContent = (t ? 'Ostatnia kopia: ' + new Date(t).toLocaleDateString('pl') : 'Nie pobrano jeszcze kopii bazy') + '. Zmienione od tego czasu: ' + n + '.';
+  el.textContent = (t ? 'Ostatnia kopia: ' + new Date(t).toLocaleDateString('pl') : 'Nie pobrano jeszcze kopii bazy') + '. Zmienione od tego czasu: ' + n + '.';
 }
 
 /* raport grupy: terminy opracowań i adresy zakazów (nie drukuje się z kartami) */
@@ -510,8 +540,9 @@ async function api(body) {
 }
 async function loadSharedGroup() {
   const url = localStorage.getItem('url');
-  if (!url) { $('status').textContent = 'Brak adresu aplikacji Apps Script.'; return; }
-  $('status').textContent = `Ładowanie grupy „${sharedGroup}”…`;
+  const st = $('status');
+  if (!url) { if (st) st.textContent = 'Brak adresu aplikacji Apps Script.'; return; }
+  if (st) st.textContent = `Ładowanie grupy „${sharedGroup}”…`;
   try {
     const r = await fetch(url, { method: 'POST', body: JSON.stringify({ action: 'sharedGroup', grupa: sharedGroup, token: sharedToken }) });
     const j = await r.json();
@@ -520,16 +551,18 @@ async function loadSharedGroup() {
     tab = sharedGroup;
     await refresh();
     if (sharedCards.length) await show(sharedCards[0]);
-    $('status').textContent = `Grupa: ${sharedGroup} (tylko do odczytu)`;
+    if (st) st.textContent = `Grupa: ${sharedGroup} (tylko do odczytu)`;
   } catch (e) {
-    $('status').textContent = 'Błąd ładowania grupy: ' + e.message;
+    if (st) st.textContent = 'Błąd ładowania grupy: ' + e.message;
   }
 }
 async function sync() {
   if (isShared) return;
   if (!db || !localStorage.getItem('url')) return;
   if (busy) { again = true; return; }
-  busy = true; $('status').textContent = 'Synchronizacja…';
+  busy = true;
+  const st = $('status');
+  if (st) st.textContent = 'Synchronizacja…';
   try {
     const remote = new Map((await api({ action: 'list' })).items.map(i => [i.id, i.upd]));
     const local = new Map((await req(store('readonly').getAll())).map(c => [c.id, c]));
@@ -549,19 +582,19 @@ async function sync() {
       if (!remote.has(c.id) || (c.upd || 0) > remote.get(c.id)) await api({ action: 'put', card: c });
     }
     await refresh();
-    $('status').textContent = 'Zsynchronizowano o ' + new Date().toLocaleTimeString('pl');
+    if (st) st.textContent = 'Zsynchronizowano o ' + new Date().toLocaleTimeString('pl');
   } catch (e) {
-    $('status').textContent = 'Brak synchronizacji: ' + e.message;
+    if (st) st.textContent = 'Brak synchronizacji: ' + e.message;
   }
   busy = false;
   if (again) { again = false; sync(); }
 }
-$('syncBtn').onclick = () => isShared ? loadSharedGroup() : (localStorage.getItem('url') ? sync() : alert('Najpierw ustaw wspólną bazę.'));
-$('cfg').onclick = () => {
+if ($('syncBtn')) $('syncBtn').onclick = () => isShared ? loadSharedGroup() : (localStorage.getItem('url') ? sync() : alert('Najpierw ustaw wspólną bazę.'));
+if ($('cfg')) $('cfg').onclick = () => {
   if (isShared) return alert('Konfiguracja jest zablokowana w linku grupowym.');
   const u = prompt('Adres aplikacji internetowej Apps Script (kończy się na /exec). Puste pole wyłącza synchronizację.', localStorage.getItem('url') || '');
   if (u === null) return;
-  if (!u.trim()) { localStorage.removeItem('url'); $('status').textContent = ''; return; }
+  if (!u.trim()) { localStorage.removeItem('url'); if ($('status')) $('status').textContent = ''; return; }
   const k = prompt('Hasło ustawione w Kod.gs');
   if (!k) return;
   localStorage.setItem('url', u.trim()); localStorage.setItem('key', k); sync();
@@ -573,7 +606,9 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 
 const inTab = () => activeCards().filter(c => !tab || (c.grupa || OG) === tab);
 function fillGroups() {
-  const sel = $('grupa'); sel.textContent = '';
+  const sel = $('grupa');
+  if (!sel) return;
+  sel.textContent = '';
   for (const g of new Set([...groups, card.grupa || OG])) sel.add(new Option(g, g));
   sel.value = card.grupa || OG;
   sel.disabled = isShared;
@@ -585,38 +620,41 @@ const seen = new IntersectionObserver(list => list.forEach(async e => {
 }), { rootMargin: '300px' });
 
 function gallery() {
+  const tabsEl = $('tabs'), gridEl = $('grid');
+  if (!tabsEl || !gridEl) return;
   const items = inTab(), src = activeCards();
   const next = JSON.stringify([tab, groups, items.map(c => [c.id, c.upd])]);
   if (next === sig) return; sig = next;
-  $('tabs').textContent = '';
+  tabsEl.textContent = '';
   for (const g of (isShared ? [sharedGroup] : [null, ...groups])) {
     const b = document.createElement('button');
     b.textContent = `${g || 'Wszystkie'} (${src.filter(c => !g || (c.grupa || OG) === g).length})`;
     if (g === tab) b.className = 'main';
     b.onclick = () => { tab = g; sig = ''; gallery(); };
-    $('tabs').append(b);
+    tabsEl.append(b);
   }
-  $('gRen').disabled = $('gDel').disabled = isShared || !tab || tab === OG;
-  $('gAdd').disabled = isShared;
-  $('gInfo').textContent = items.length ? 'Tereny: ' + items.map(c => c.nr || 'bez numeru').join(', ') : 'Brak kart w tej grupie.';
-  seen.disconnect(); $('grid').textContent = '';
+  if ($('gRen')) $('gRen').disabled = isShared || !tab || tab === OG;
+  if ($('gDel')) $('gDel').disabled = isShared || !tab || tab === OG;
+  if ($('gAdd')) $('gAdd').disabled = isShared;
+  if ($('gInfo')) $('gInfo').textContent = items.length ? 'Tereny: ' + items.map(c => c.nr || 'bez numeru').join(', ') : 'Brak kart w tej grupie.';
+  seen.disconnect(); gridEl.textContent = '';
   for (const c of items) {
     const f = document.createElement('figure'), t = document.createElement('canvas');
     t.width = 620; t.height = 406; t.card = c;
     f.append(t, `Teren ${c.nr || 'bez numeru'} · ${c.grupa || OG}`);
-    f.onclick = () => { if (canLeave()) { show(c); cv.scrollIntoView({ behavior: 'smooth', block: 'center' }); } };
-    $('grid').append(f); seen.observe(t);
+    f.onclick = () => { if (canLeave()) { show(c); cv.scrollIntoView?.({ behavior: 'smooth', block: 'center' }); } };
+    gridEl.append(f); seen.observe(t);
   }
 }
 
 async function saveGroups(list) { await req(store('readwrite').put({ id: 'grupy', cfg: true, list: list.filter(g => g !== OG), upd: Date.now(), miejsc: '', nr: '' })); }
 function askName(old) { const n = (prompt('Nazwa grupy', old) || '').trim(); if (!n || n === old) return null; if (groups.includes(n)) { alert('Taka grupa już istnieje.'); return null; } return n; }
 async function move(from, to) { for (const c of cards.filter(c => c.grupa === from)) await req(store('readwrite').put({ ...c, grupa: to, upd: Date.now() })); if (card.grupa === from) card.grupa = to; }
-$('grupa').onchange = e => { card.grupa = e.target.value; change(); };
-$('gAdd').onclick = async () => { if (isShared) return; const n = askName(''); if (!n) return; await saveGroups([...groups, n]); tab = n; await refresh(); sync(); };
-$('gRen').onclick = async () => { if (isShared) return; const o = tab, n = askName(o); if (!n) return; await saveGroups(groups.map(g => g === o ? n : g)); await move(o, n); tab = n; await refresh(); sync(); };
-$('gDel').onclick = async () => { if (isShared) return; const o = tab; if (!confirm(`Usunąć grupę „${o}”? Jej karty trafią do grupy „${OG}”.`)) return; await saveGroups(groups.filter(g => g !== o)); await move(o, OG); tab = null; await refresh(); sync(); };
-$('gPrint').onclick = () => { const s = inTab(); s.length ? print4(s) : alert('Brak kart w tej grupie.'); };
+if ($('grupa')) $('grupa').onchange = e => { card.grupa = e.target.value; change(); };
+if ($('gAdd')) $('gAdd').onclick = async () => { if (isShared) return; const n = askName(''); if (!n) return; await saveGroups([...groups, n]); tab = n; await refresh(); sync(); };
+if ($('gRen')) $('gRen').onclick = async () => { if (isShared) return; const o = tab, n = askName(o); if (!n) return; await saveGroups(groups.map(g => g === o ? n : g)); await move(o, n); tab = n; await refresh(); sync(); };
+if ($('gDel')) $('gDel').onclick = async () => { if (isShared) return; const o = tab; if (!confirm(`Usunąć grupę „${o}”? Jej karty trafią do grupy „${OG}”.`)) return; await saveGroups(groups.filter(g => g !== o)); await move(o, OG); tab = null; await refresh(); sync(); };
+if ($('gPrint')) $('gPrint').onclick = () => { const s = inTab(); s.length ? print4(s) : alert('Brak kart w tej grupie.'); };
 $('gReport')?.addEventListener('click', () => openGroupReport(tab || card.grupa || OG));
 $('shareGroup')?.addEventListener('click', async () => {
   const g = isShared ? sharedGroup : (tab || card.grupa || OG);
@@ -647,6 +685,6 @@ try {
     else refresh().then(sync);
   };
 } catch {
-  $('list').textContent = 'Baza jest niedostępna w tej przeglądarce.';
+  if ($('list')) $('list').textContent = 'Baza jest niedostępna w tej przeglądarce.';
 }
 </script>
